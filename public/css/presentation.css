@@ -1,0 +1,358 @@
+/* ==========================================================
+   presentation.css - Presentation page
+   1. Page area
+   2. Department tabs
+   3. KPI picker (arrows)
+   4. Chart card
+   5. Info panel (formula, numerator, denominator, score)
+   6. Full screen and small screens
+   ========================================================== */
+
+
+/* ---------- 1. Page area ---------- */
+
+/* Lighter background for this page */
+body {
+  background: #f1f4f9;
+}
+
+/* Content stays centered with a maximum width (also in full screen) */
+.wrap {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 28px;
+}
+
+
+/* ---------- 2. Department tabs ---------- */
+
+/* White rounded box that holds all tabs */
+#deptTabs {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 16px;
+  padding: 6px;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e1e7ef;
+  border-radius: 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+/* One tab (icon + department name) */
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #334155;
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: #eef3fa;
+}
+
+/* Selected tab: dark blue with a light glow */
+.tab.active {
+  background: #14264a;
+  color: #fff;
+  font-weight: bold;
+  box-shadow: 0 0 0 3px rgba(43, 184, 245, 0.3);
+}
+
+
+/* ---------- 3. KPI picker ---------- */
+
+/* Picker on the left, Exit Full Screen button on the right */
+#kpiBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+/* White box:  <  KPI name  [1 of 2 KPI]  > */
+#kpiPicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e1e7ef;
+  border-radius: 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+/* Previous / next arrow buttons */
+.arrowBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+}
+
+.arrowBtn:hover {
+  background: #f4f6f9;
+}
+
+.arrowBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* KPI id and name */
+#kpiName {
+  font-size: 17px;
+  font-weight: bold;
+  color: #0b1530;
+}
+
+/* "1 of 2 KPI" light blue tag with a dot */
+#kpiCount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: #e8f3fc;
+  font-size: 12px;
+  color: #3a6a8f;
+}
+
+#kpiCount::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3aa6ee;
+}
+
+/* Exit Full Screen button (only visible in full screen) */
+#exitFsBtn {
+  display: none;
+}
+
+
+/* ---------- 4. Chart card ---------- */
+
+/* Chart card (left) and info panel (right) side by side */
+#content {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+#chartCard {
+  flex: 1;
+  min-width: 0;
+  padding: 22px 24px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Title row: KPI name + green "Active KPI" tag */
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#chartTitle {
+  font-size: 22px;
+  font-weight: bold;
+  color: #0b1530;
+}
+
+.activeTag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: #d9f5e3;
+  font-size: 12px;
+  color: #1f8a4c;
+}
+
+.activeTag::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2e9e5b;
+}
+
+/* Line under the title: YTD target and YTD average */
+#chartSub {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #5b6b80;
+}
+
+/* Chart height (the same in normal and full screen) */
+#chartBox {
+  height: 380px;
+  margin-top: 16px;
+}
+
+
+/* ---------- 5. Info panel ---------- */
+
+#infoBox {
+  width: 400px;
+  padding: 22px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Dark blue header with KPI name and formula */
+.infoHead {
+  padding: 18px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1f3a5f, #14264a);
+  color: #fff;
+}
+
+.infoName {
+  font-size: 19px;
+  font-weight: bold;
+}
+
+.infoFormula {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #b8c7dc;
+}
+
+/* "VALUES FOR DEC 2026" */
+.monthLabel {
+  margin: 20px 0 10px 0;
+  font-size: 13px;
+  font-weight: bold;
+  color: #5b6b80;
+  text-transform: uppercase;
+}
+
+/* Card for numerator, denominator and score */
+.valueCard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  background: #f6f8fb;
+  border: 1px solid #dfe5ee;
+  border-radius: 10px;
+}
+
+/* Numerator card is light blue */
+.numCard {
+  background: linear-gradient(135deg, #e8f3fc, #f6fbff);
+  border-color: #bcdcf2;
+}
+
+/* Score card: green = target met, red = target missed */
+.scoreCard.good {
+  background: #eafaf0;
+  border-color: #b5e3c6;
+}
+
+.scoreCard.bad {
+  background: #fdeeee;
+  border-color: #f2c0c0;
+}
+
+/* Small grey card title with an icon */
+.infoLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #5b6b80;
+  text-transform: uppercase;
+}
+
+/* Big number */
+.bigValue {
+  margin-top: 6px;
+  font-size: 28px;
+  font-weight: bold;
+  color: #0b1530;
+}
+
+/* Small line graph of the numerator in the numerator card */
+.spark {
+  width: 110px;
+  height: 40px;
+}
+
+/* "+2.5% Target Met" tag */
+.chip {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.chip.good { background: #d3f1de; color: #1f8a4c; }
+.chip.bad  { background: #fbd8d8; color: #c0392b; }
+
+/* Hint under the cards */
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: #6b7a90;
+}
+
+
+/* ---------- 6. Full screen and small screens ---------- */
+
+/* Full screen: top bar is hidden, tabs are at the very top.
+   The chart keeps its normal size. */
+:fullscreen #topNav {
+  display: none;
+}
+
+:fullscreen #exitFsBtn {
+  display: flex;
+}
+
+:fullscreen {
+  overflow: auto;
+  background: #f1f4f9;
+}
+
+/* Small screens: info panel goes below the chart */
+@media (max-width: 1000px) {
+  #content {
+    flex-direction: column;
+  }
+
+  #chartCard,
+  #infoBox {
+    flex: none;
+    width: 100%;
+  }
+}

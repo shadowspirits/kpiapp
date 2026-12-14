@@ -1,0 +1,196 @@
+/* ==========================================================
+   common.css - styles shared by ALL pages
+   1. Base         (page background, icons)
+   2. Top bar      (logo, links, buttons, user)
+   3. Page area    (cards, small text, form controls)
+   ========================================================== */
+
+
+/* ---------- 1. Base ---------- */
+
+/* Padding and border are counted inside the width of every element */
+* {
+  box-sizing: border-box;
+}
+
+/* Page background and default font */
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #e8edf3;
+}
+
+/* Small line icons (drawn by icons.js) */
+.icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+
+/* ---------- 2. Top bar ---------- */
+
+/* White bar at the top of the page */
+#topNav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 76px;
+  padding: 0 30px;
+  background: #fff;
+  border-bottom: 1px solid #d5dde8;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+}
+
+/* Logo on the left */
+#topNav .brandLink {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Small grey tag beside the logo */
+.brandTag {
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: #eef1f5;
+  font-size: 12px;
+  color: #5b6b80;
+}
+
+#topNav .logo {
+  height: 52px;
+}
+
+/* Links and buttons on the right */
+#topNav .links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Page links (Dashboard, KPI Data Entry, Presentation) */
+#topNav .links a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  color: #334155;
+  text-decoration: none;
+  font-size: 15px;
+}
+
+#topNav .links a:hover {
+  background: #eef3fa;
+}
+
+/* Link of the page that is open now (blue) */
+#topNav .links a.active {
+  background: linear-gradient(135deg, #3aa6ee, #1f6fb8);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(31, 111, 184, 0.35);
+}
+
+/* White buttons in the top bar (Full Screen, Logout) */
+.navBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.navBtn:hover {
+  background: #f4f6f9;
+}
+
+/* Logged in user: round avatar with initials + name */
+#userInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 6px;
+  font-size: 14px;
+  color: #334155;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #35618f;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* Small screens: top bar becomes two rows */
+@media (max-width: 900px) {
+  #topNav {
+    flex-direction: column;
+    height: auto;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  #topNav .links {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+
+/* ---------- 3. Page area ---------- */
+
+/* Centered page content (Data Entry and Dashboard) */
+.page {
+  max-width: 1300px;
+  margin: 25px auto;
+  padding: 0 20px;
+}
+
+/* White card */
+.card {
+  margin-bottom: 18px;
+  padding: 22px 24px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Card with a title on the left and a control on the right */
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cardTop h2 {
+  margin: 0;
+  color: #0b1530;
+}
+
+/* Small grey text */
+.small {
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: #5b6b80;
+}
+
+/* Dropdowns and text boxes */
+select,
+input {
+  padding: 9px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 15px;
+}

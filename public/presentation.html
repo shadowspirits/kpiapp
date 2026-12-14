@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>KPI Presentation</title>
+
+  <!-- Styles: shared file + this page's file -->
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/presentation.css">
+
+  <!-- Chart.js from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+  <!-- Top bar -->
+  <nav id="topNav">
+    <a class="brandLink" href="dashboard.html">
+      <img class="logo" src="logo.png" alt="FluoroVision">
+      <span class="brandTag">Enterprise Analytics</span>
+    </a>
+    <div class="links">
+      <a href="dashboard.html" data-icon="grid">Dashboard</a>
+      <a href="entry.html" data-icon="edit">KPI Data Entry</a>
+      <a href="presentation.html" data-icon="monitor">Presentation</a>
+      <button id="fsBtn" class="navBtn"></button>
+      <span id="userInfo"></span>
+      <button id="logoutBtn" class="navBtn"></button>
+    </div>
+  </nav>
+
+  <div class="wrap">
+
+    <!-- Departments -->
+    <div id="deptTabs"></div>
+
+    <!-- KPI picker:  <  SAL-01 - Sales Target Achievement  [1 of 2 KPI]  > -->
+    <div id="kpiBar">
+      <div id="kpiPicker">
+        <button class="arrowBtn" id="prevKpi"></button>
+        <span id="kpiName"></span>
+        <span id="kpiCount"></span>
+        <button class="arrowBtn" id="nextKpi"></button>
+      </div>
+
+      <!-- only visible in full screen -->
+      <button id="exitFsBtn" class="navBtn"></button>
+    </div>
+
+    <div id="content">
+
+      <!-- Column chart -->
+      <div id="chartCard">
+        <div class="titleRow">
+          <span id="chartTitle"></span>
+          <span class="activeTag">Active KPI</span>
+        </div>
+        <div id="chartSub"></div>
+
+        <div id="chartBox">
+          <canvas id="kpiChart"></canvas>
+        </div>
+      </div>
+
+      <!-- KPI details -->
+      <div id="infoBox">
+        <div class="infoHead">
+          <div class="infoName" id="infoName"></div>
+          <div class="infoFormula" id="infoFormula"></div>
+        </div>
+
+        <div class="monthLabel" id="infoMonth"></div>
+
+        <div class="valueCard numCard">
+          <div>
+            <div class="infoLabel" id="numTitle"></div>
+            <div class="bigValue" id="numValue"></div>
+          </div>
+          <div id="spark"></div>
+        </div>
+
+        <div class="valueCard">
+          <div>
+            <div class="infoLabel" id="denTitle"></div>
+            <div class="bigValue" id="denValue"></div>
+          </div>
+        </div>
+
+        <div class="valueCard scoreCard" id="scoreCard">
+          <div>
+            <div class="infoLabel" id="scoreLabel"></div>
+            <div class="bigValue" id="scoreValue"></div>
+          </div>
+          <span class="chip" id="scoreChip"></span>
+        </div>
+
+        <div class="hint" id="hint"></div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="nav.js"></script>
+  <script>
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    // Year shown in the chart
+    const YEAR = "2026";
+
+    // Icon for each department tab (see icons.js)
+    const DEPT_ICONS = {
+      Development: "code",
+      Dispatch: "truck",
+      HR: "users",
+      IT: "monitor",
+      Maintenance: "tool",
+      Production: "chart",
+      Purchase: "cart",
+      QMS: "clipboard",
+      Quality: "check",
+      Sales: "trend"
+    };
+
+    // Column colours (top, bottom) for the gradient
+    const COLORS = {
+      good: ["#2e9e5b", "#63bd86"],
+      bad: ["#d9534f", "#ea8a80"],
+      none: ["#dddddd", "#cccccc"]
+    };
+
+    let kpis = [];        // rows from kpi_master
+    let monthly = [];     // rows from kpi_monthly_entries
+    let monthRows = [];   // one row (or null) for each month, Jan to Dec
+    let deptKpis = [];    // KPIs of the selected department
+    let kpiIndex = 0;     // position of the selected KPI in deptKpis
+    let chart = null;     // Chart.js object
+
+    // Get data from the server
+    async function loadData() {
+      const res = await fetch("/api/data");
+      const data = await res.json();
+
+      kpis = data.kpis;
+      monthly = data.monthly;
+
+      showDepartments();
+    }
+
+    // Department tabs (icon + name)
+    function showDepartments() {
+      const box = document.getElementById("deptTabs");
+      box.innerHTML = "";
+
+      const depts = [...new Set(kpis.map(k => k.department))];
+
+      depts.forEach(dept => {
+        const btn = document.createElement("button");
+        btn.className = "tab";
+        btn.dataset.dept = dept;
+        btn.innerHTML = icon(DEPT_ICONS[dept]);
+        btn.appendChild(document.createTextNode(dept));
+        btn.onclick = () => selectDepartment(dept);
+        box.appendChild(btn);
+      });
+
+      selectDepartment(depts[0]);
+    }
+
+    // When a department is clicked
+    function selectDepartment(dept) {
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.dept === dept);
+      });
+
+      deptKpis = kpis.filter(k => k.department === dept);
+      selectKpi(0);
+    }
+
+    // Show one KPI of the department (arrows go to the next / previous one)
+    function selectKpi(index) {
+      kpiIndex = (index + deptKpis.length) % deptKpis.length;
+      const kpi = deptKpis[kpiIndex];
+
+      document.getElementById("kpiName").textContent = kpi.kpi_id + " - " + kpi.kpi_name;
+      document.getElementById("kpiCount").textContent = (kpiIndex + 1) + " of " + deptKpis.length + " KPI";
+      document.getElementById("prevKpi").disabled = deptKpis.length < 2;
+      document.getElementById("nextKpi").disabled = deptKpis.length < 2;
+
+      drawChart();
+    }
+
+    document.getElementById("prevKpi").innerHTML = icon("left");
+    document.getElementById("nextKpi").innerHTML = icon("right");
+    document.getElementById("prevKpi").onclick = () => selectKpi(kpiIndex - 1);
+    document.getElementById("nextKpi").onclick = () => selectKpi(kpiIndex + 1);
+
+    // Keyboard arrows also change the KPI
+    document.addEventListener("keydown", event => {
+      if (event.key === "ArrowLeft") selectKpi(kpiIndex - 1);
+      if (event.key === "ArrowRight") selectKpi(kpiIndex + 1);
+    });
+
+    function isMet(kpi, score) {
+      const target = Number(kpi.target_value);
+      return kpi.target_direction === "HIGHER_BETTER" ? score >= target : score <= target;
+    }
+
+    // Format a number, example 10250000 -> 1,02,50,000
+    function formatNumber(value) {
+      if (value === null || value === undefined) return "-";
+      return Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    // Number with its unit, example 100% or 500 PPM
+    function withUnit(value, unit) {
+      return unit === "%" ? formatNumber(value) + "%" : formatNumber(value) + " " + unit;
+    }
+
+    // Put an icon and a text in an element
+    function setLabel(id, iconName, text) {
+      const element = document.getElementById(id);
+      element.innerHTML = icon(iconName);
+      element.appendChild(document.createTextNode(text));
+    }
+
+    // Small line graph of the numerator (months with data)
+    function sparkline(selected) {
+      const points = [];
+
+      monthRows.forEach((row, index) => {
+        if (row) points.push({ index: index, value: Number(row.numerator_value) });
+      });
+
+      if (points.length < 2) return "";
+
+      const values = points.map(p => p.value);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const W = 110, H = 40, pad = 4;
+
+      const x = i => pad + (i / 11) * (W - 2 * pad);
+      const y = v => max === min ? H / 2 : H - pad - ((v - min) / (max - min)) * (H - 2 * pad);
+
+      const line = points.map(p => x(p.index).toFixed(1) + "," + y(p.value).toFixed(1)).join(" ");
+      const first = points[0];
+      const last = points[points.length - 1];
+      const area = x(first.index).toFixed(1) + "," + H + " " + line + " " + x(last.index).toFixed(1) + "," + H;
+      const dot = points.find(p => p.index === selected) || last;
+
+      return '<svg class="spark" viewBox="0 0 110 40">' +
+        '<polygon points="' + area + '" fill="rgba(58,166,238,0.15)"/>' +
+        '<polyline points="' + line + '" fill="none" stroke="#3aa6ee" stroke-width="2" stroke-linejoin="round"/>' +
+        '<circle cx="' + x(dot.index).toFixed(1) + '" cy="' + y(dot.value).toFixed(1) + '" r="3.5" fill="#3aa6ee"/>' +
+        "</svg>";
+    }
+
+    // Fill the info panel for one month (0 = Jan ... 11 = Dec)
+    function showInfo(monthIndex) {
+      const kpi = deptKpis[kpiIndex];
+      const row = monthRows[monthIndex];
+
+      document.getElementById("infoName").textContent = kpi.kpi_id + " - " + kpi.kpi_name;
+      document.getElementById("infoFormula").textContent = "Formula: " + kpi.formula_text;
+      document.getElementById("infoMonth").textContent =
+        "Values for " + MONTHS[monthIndex] + " " + YEAR + (row ? "" : " (no data)");
+
+      setLabel("numTitle", "chart", kpi.numerator_title);
+      document.getElementById("numValue").textContent = row ? formatNumber(row.numerator_value) : "-";
+      document.getElementById("spark").innerHTML = sparkline(monthIndex);
+
+      setLabel("denTitle", "target", kpi.denominator_title);
+      document.getElementById("denValue").textContent = row ? formatNumber(row.denominator_value) : "-";
+
+      setLabel("scoreLabel", "trend", "KPI Score");
+      setLabel("hint", "pointer", "Click a column to view that month's detailed metrics.");
+
+      // KPI score card: green if target is met, red if not
+      const card = document.getElementById("scoreCard");
+      const scoreBox = document.getElementById("scoreValue");
+      const chip = document.getElementById("scoreChip");
+
+      if (row && row.calculated_score !== null) {
+        const score = Number(row.calculated_score);
+        const difference = score - Number(kpi.target_value);
+        const met = isMet(kpi, score);
+        const unitText = kpi.unit === "%" ? "%" : " " + kpi.unit;
+
+        scoreBox.textContent = formatNumber(score) + " " + kpi.unit;
+        scoreBox.style.color = met ? "#2e9e5b" : "#d9534f";
+        chip.textContent = (difference > 0 ? "+" : "") + formatNumber(difference) + unitText +
+          (met ? " Target Met" : " Target Missed");
+        chip.className = "chip " + (met ? "good" : "bad");
+        card.className = "valueCard scoreCard " + (met ? "good" : "bad");
+      } else {
+        scoreBox.textContent = "-";
+        scoreBox.style.color = "#0b1530";
+        chip.textContent = "";
+        chip.className = "chip";
+        card.className = "valueCard scoreCard";
+      }
+    }
+
+    // Gradient colour of one column
+    function barColor(context, status) {
+      const area = context.chart.chartArea;
+      const colors = COLORS[status[context.dataIndex]] || COLORS.none;
+
+      if (!area) return colors[0];
+
+      const gradient = context.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+      gradient.addColorStop(0, colors[0]);
+      gradient.addColorStop(1, colors[1]);
+      return gradient;
+    }
+
+    // Draw the column chart (Jan to Dec)
+    function drawChart() {
+      const kpi = deptKpis[kpiIndex];
+      const target = Number(kpi.target_value);
+      const higherIsBetter = kpi.target_direction === "HIGHER_BETTER";
+
+      // find the saved row for each month (null if no data)
+      monthRows = MONTHS.map((m, index) => {
+        const period = YEAR + "-" + String(index + 1).padStart(2, "0");
+
+        const row = monthly.find(r =>
+          r.kpi_id === kpi.kpi_id &&
+          String(r.period_month).slice(0, 7) === period
+        );
+
+        return row || null;
+      });
+
+      const scores = monthRows.map(row => {
+        if (!row || row.calculated_score === null) return null;
+        return Number(row.calculated_score);
+      });
+
+      // good = target met, bad = target missed, none = no data
+      const status = scores.map(s => {
+        if (s === null) return "none";
+        return isMet(kpi, s) ? "good" : "bad";
+      });
+
+      // title and the line under it
+      const withData = scores.filter(s => s !== null);
+      const average = withData.length > 0
+        ? withData.reduce((sum, s) => sum + s, 0) / withData.length
+        : null;
+
+      document.getElementById("chartTitle").textContent = kpi.kpi_name;
+      document.getElementById("chartSub").textContent =
+        "YTD Target: " + (higherIsBetter ? "≥ " : "≤ ") + withUnit(target, kpi.unit) +
+        "   •   YTD Average: " + (average === null ? "-" : withUnit(average, kpi.unit));
+
+      // text above the target line, example "100% Target Limit"
+      const targetLabel = {
+        id: "targetLabel",
+        afterDatasetsDraw(chartObject) {
+          const area = chartObject.chartArea;
+          const y = chartObject.scales.y.getPixelForValue(target);
+          if (y < area.top || y > area.bottom) return;
+
+          const context = chartObject.ctx;
+          context.save();
+          context.fillStyle = "#334155";
+          context.font = "12px Arial";
+          context.fillText(withUnit(target, kpi.unit) + " Target Limit", area.left + 8, y - 6);
+          context.restore();
+        }
+      };
+
+      // remove the old chart before drawing a new one
+      if (chart) chart.destroy();
+
+      chart = new Chart(document.getElementById("kpiChart"), {
+        type: "bar",
+        data: {
+          labels: MONTHS,
+          datasets: [
+            {
+              label: kpi.kpi_name,
+              data: scores,
+              backgroundColor: context => barColor(context, status),
+              borderRadius: { topLeft: 6, topRight: 6 },
+              maxBarThickness: 52
+            },
+            {
+              // dashed target line
+              type: "line",
+              label: "Target",
+              data: MONTHS.map(() => target),
+              borderColor: "#5fb3bd",
+              borderDash: [6, 5],
+              borderWidth: 2,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+
+          // click a column to show that month in the info panel
+          onClick: (event, elements) => {
+            if (elements.length > 0) showInfo(elements[0].index);
+          },
+
+          plugins: {
+            legend: {
+              onClick: () => {},
+              labels: {
+                usePointStyle: true,
+                generateLabels: () => [{
+                  text: kpi.kpi_name + " (" + kpi.unit + ")",
+                  fillStyle: "#2e9e5b",
+                  strokeStyle: "#2e9e5b",
+                  pointStyle: "circle"
+                }]
+              }
+            }
+          },
+
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: "KPI Score (" + kpi.unit + ")" }
+            }
+          }
+        },
+        plugins: [targetLabel]
+      });
+
+      // show the latest month that has data (Jan if none)
+      let last = monthRows.map(r => r !== null).lastIndexOf(true);
+      if (last === -1) last = 0;
+      showInfo(last);
+    }
+
+    // Full screen on / off (top bar is hidden in full screen)
+    const fsBtn = document.getElementById("fsBtn");
+    const exitFsBtn = document.getElementById("exitFsBtn");
+
+    function toggleFullScreen() {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else {
+        document.documentElement.requestFullscreen();
+      }
+    }
+
+    fsBtn.innerHTML = icon("expand") + "<span>Full Screen</span>";
+    exitFsBtn.innerHTML = icon("expand") + "<span>Exit Full Screen</span>";
+    fsBtn.onclick = toggleFullScreen;
+    exitFsBtn.onclick = toggleFullScreen;
+
+    loadData();
+  </script>
+
+</body>
+
+</html>

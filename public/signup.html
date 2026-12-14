@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Signup - KPI Tracker Portal</title>
+  <!-- Styles: shared file + this page's file -->
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+
+<body>
+
+  <div class="authBox">
+    <h2>Create Account</h2>
+
+    <label>Login Name</label>
+    <input id="loginName">
+
+    <label>Password</label>
+    <input id="password" type="password">
+    <div class="small">At least 8 characters with letters, digits and a symbol (@ # $ %)</div>
+
+    <label>Department</label>
+    <select id="department"></select>
+
+    <button id="signupBtn" class="btnMain">Sign up</button>
+
+    <p class="msg" id="msg"></p>
+    <p class="link">Already have an account? <a href="login.html">Login</a></p>
+  </div>
+
+  <script>
+    // Fill the department dropdown from the KPI master table
+    async function loadDepartments() {
+      const res = await fetch("/api/departments");
+      const depts = await res.json();
+
+      const select = document.getElementById("department");
+      depts.forEach(d => {
+        const option = document.createElement("option");
+        option.textContent = d;
+        select.appendChild(option);
+      });
+    }
+
+    // Password rule: 8 characters with a letter, a digit and a symbol
+    function passwordProblem(password) {
+      if (password.length < 8)            return "Password must be at least 8 characters";
+      if (!/[A-Za-z]/.test(password))     return "Password must have a letter";
+      if (!/[0-9]/.test(password))        return "Password must have a digit";
+      if (!/[^A-Za-z0-9]/.test(password)) return "Password must have a symbol like @ # $ %";
+      return "";
+    }
+
+    document.getElementById("signupBtn").onclick = async () => {
+      // check the password before sending
+      const problem = passwordProblem(document.getElementById("password").value);
+      if (problem) {
+        document.getElementById("msg").textContent = problem;
+        return;
+      }
+
+      const res = await fetch("/api/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          login_name: document.getElementById("loginName").value.trim(),
+          password: document.getElementById("password").value,
+          department: document.getElementById("department").value
+        })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        alert("Account created. Please login.");
+        location.href = "/login.html";
+      } else {
+        document.getElementById("msg").textContent = data.error;
+      }
+    };
+
+    loadDepartments();
+  </script>
+
+</body>
+
+</html>

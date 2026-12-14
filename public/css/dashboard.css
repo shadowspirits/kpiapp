@@ -1,0 +1,95 @@
+/* ==========================================================
+   dashboard.css - Dashboard page
+   (summary cards and charts)
+   ========================================================== */
+
+/* Summary cards */
+/* Grid that holds the summary cards */
+#summaryCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+/* One summary card (top border shows the status) */
+.sumCard {
+  padding: 16px;
+  background: #fff;
+  border-top: 4px solid #ccc;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Status colours: green = target met, red = target missed */
+.sumCard.good { border-top-color: #2e9e5b; }
+.sumCard.bad  { border-top-color: #d9534f; }
+
+/* Department and KPI id (small grey text) */
+.sumDept {
+  font-size: 12px;
+  color: #6b7a90;
+  text-transform: uppercase;
+}
+
+/* KPI name */
+.sumName {
+  min-height: 38px;
+  margin-top: 4px;
+  font-weight: bold;
+  color: #0b1530;
+}
+
+/* Big score number */
+.sumScore {
+  margin-top: 8px;
+  font-size: 28px;
+  font-weight: bold;
+  color: #888;
+}
+
+/* Score colour follows the status */
+.sumCard.good .sumScore { color: #2e9e5b; }
+.sumCard.bad .sumScore  { color: #d9534f; }
+
+/* Small text lines: status, target, change */
+.sumLine {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #5b6b80;
+}
+
+/* Change from the previous month: green = better, red = worse */
+.up   { color: #2e9e5b; font-weight: bold; }
+.down { color: #d9534f; font-weight: bold; }
+
+/* Charts */
+/* Grid that holds the chart cards (2 per row on wide screens) */
+#chartGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 18px;
+}
+
+/* One chart card */
+.chartCard {
+  padding: 16px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Chart title */
+.chartHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-weight: bold;
+  color: #0b1530;
+}
+
+/* Chart height */
+.chartBody {
+  height: 260px;
+}

@@ -1,0 +1,60 @@
+/* ==========================================================
+   auth.css - Login page and Signup page
+   ========================================================== */
+
+/* White box in the middle of the page */
+.authBox {
+  max-width: 380px;
+  margin: 80px auto;
+  padding: 30px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.authBox h2 {
+  margin-top: 0;
+  text-align: center;
+  color: #0b1530;
+}
+
+/* Field names */
+.authBox label {
+  display: block;
+  margin-top: 14px;
+  font-size: 14px;
+  color: #5b6b80;
+}
+
+/* Text boxes and department dropdown fill the box */
+.authBox input,
+.authBox select {
+  width: 100%;
+  margin-top: 5px;
+}
+
+/* Blue Login / Sign up button */
+.btnMain {
+  width: 100%;
+  margin-top: 20px;
+  padding: 11px;
+  border: none;
+  border-radius: 6px;
+  background: #1b8fd6;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Red error message */
+.msg {
+  min-height: 18px;
+  text-align: center;
+  color: #c0392b;
+}
+
+/* "New user? Sign up" line */
+.authBox .link {
+  text-align: center;
+  font-size: 14px;
+}

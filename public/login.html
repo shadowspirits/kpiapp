@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Login - KPI Tracker Portal</title>
+  <!-- Styles: shared file + this page's file -->
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+
+<body>
+
+  <div class="authBox">
+    <h2>KPI Tracker Portal</h2>
+
+    <label>Login Name</label>
+    <input id="loginName">
+
+    <label>Password</label>
+    <input id="password" type="password">
+
+    <button id="loginBtn" class="btnMain">Login</button>
+
+    <p class="msg" id="msg"></p>
+    <p class="link">New user? <a href="signup.html">Sign up</a></p>
+  </div>
+
+  <script>
+    document.getElementById("loginBtn").onclick = async () => {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          login_name: document.getElementById("loginName").value.trim(),
+          password: document.getElementById("password").value
+        })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        location.href = "/entry.html";
+      } else {
+        document.getElementById("msg").textContent = data.error;
+      }
+    };
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>KPI Data Entry</title>
+  <!-- Styles: shared file + this page's file -->
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/entry.css">
+</head>
+
+<body>
+
+  <!-- Top bar -->
+  <nav id="topNav">
+    <a class="brandLink" href="dashboard.html">
+      <img class="logo" src="logo.png" alt="FluoroVision">
+      <span class="brandTag">Enterprise Analytics</span>
+    </a>
+    <div class="links">
+      <a href="dashboard.html" data-icon="grid">Dashboard</a>
+      <a href="entry.html" data-icon="edit">KPI Data Entry</a>
+      <a href="presentation.html" data-icon="monitor">Presentation</a>
+      <span id="userInfo"></span>
+      <button id="logoutBtn" class="navBtn"></button>
+    </div>
+  </nav>
+
+  <div class="page">
+
+    <!-- Title and month (no department filter, the user's own department only) -->
+    <div class="card cardTop">
+      <h2>Department-Wise KPI Data Entry</h2>
+      <div>
+        <b>Month</b>
+        <select id="monthSelect"></select>
+      </div>
+    </div>
+
+    <div class="groupHead" id="groupHead"></div>
+
+    <div class="tableWrap">
+      <table class="entry">
+        <thead>
+          <tr>
+            <th>KPI ID</th>
+            <th>KPI NAME</th>
+            <th>NUMERATOR</th>
+            <th>DENOMINATOR</th>
+            <th>FORMULA</th>
+            <th>SCORE</th>
+            <th>TARGET</th>
+            <th>ATTACHMENT</th>
+            <th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="nav.js"></script>
+  <script>
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    const YEAR = "2026";
+
+    let kpis = [];
+    let entries = [];
+
+    // Fill the month dropdown (value looks like 2026-01)
+    function fillMonths() {
+      const select = document.getElementById("monthSelect");
+
+      MONTHS.forEach((name, index) => {
+        const option = document.createElement("option");
+        option.value = YEAR + "-" + String(index + 1).padStart(2, "0");
+        option.textContent = name;
+        select.appendChild(option);
+      });
+
+      // start with the current month
+      select.selectedIndex = new Date().getMonth();
+      select.onchange = loadEntries;
+    }
+
+    // Get the user's KPIs and the saved values of the selected month
+    async function loadEntries() {
+      const month = document.getElementById("monthSelect").value;
+      const res = await fetch("/api/entry?month=" + month);
+      const data = await res.json();
+
+      kpis = data.kpis;
+      entries = data.entries;
+
+      document.getElementById("groupHead").textContent =
+        data.department + " (" + kpis.length + " KPIs)";
+
+      showRows();
+    }
+
+    // Green badge if target is met, red if not
+    function scoreBadge(kpi, entry) {
+      if (!entry) return '<span class="badge none">-</span>';
+
+      const score = Number(entry.calculated_score);
+      const target = Number(kpi.target_value);
+      const higherIsBetter = kpi.target_direction === "HIGHER_BETTER";
+      const met = higherIsBetter ? score >= target : score <= target;
+
+      return '<span class="badge ' + (met ? "good" : "bad") + '">' +
+        (met ? "✓ " : "✗ ") + score + " " + kpi.unit + "</span>";
+    }
+
+    // Build one table row for each KPI
+    function showRows() {
+      const body = document.getElementById("rows");
+      body.innerHTML = "";
+
+      kpis.forEach(kpi => {
+        const entry = entries.find(e => e.kpi_id === kpi.kpi_id);
+        const saved = entry !== undefined;
+
+        const numValue = saved ? Number(entry.numerator_value) : "";
+        const denValue = saved ? Number(entry.denominator_value) : "";
+        const disabled = saved ? "disabled" : "";
+        const fileName = saved && entry.attachment_name ? entry.attachment_name : "";
+        const arrow = kpi.target_direction === "HIGHER_BETTER" ? "≥ " : "≤ ";
+
+        const row = document.createElement("tr");
+        row.dataset.id = kpi.kpi_id;
+
+        row.innerHTML =
+          "<td><b>" + kpi.kpi_id + "</b></td>" +
+          "<td>" + kpi.kpi_name + "</td>" +
+          '<td><div class="small">' + kpi.numerator_title + "</div>" +
+          '<input class="num" type="number" step="any" value="' + numValue + '" ' + disabled + "></td>" +
+          '<td><div class="small">' + kpi.denominator_title + "</div>" +
+          '<input class="den" type="number" step="any" value="' + denValue + '" ' + disabled + "></td>" +
+          "<td>" + kpi.formula_text + "</td>" +
+          "<td>" + scoreBadge(kpi, entry) + "</td>" +
+          "<td><b>" + arrow + Number(kpi.target_value) + " " + kpi.unit + "</b></td>" +
+          '<td><input class="file" type="file" ' + disabled + '><div class="small">' + fileName + "</div></td>" +
+          '<td><button class="editBtn ' + (saved ? "" : "save") + '">' + (saved ? "Edit" : "Save") + "</button></td>";
+
+        body.appendChild(row);
+      });
+    }
+
+    // Edit / Save button of a row
+    document.getElementById("rows").onclick = async (event) => {
+      if (!event.target.classList.contains("editBtn")) return;
+
+      const button = event.target;
+      const row = button.closest("tr");
+
+      // Edit: unlock the inputs
+      if (button.textContent === "Edit") {
+        row.querySelectorAll("input").forEach(input => input.disabled = false);
+        button.textContent = "Save";
+        button.classList.add("save");
+        return;
+      }
+
+      // Save: send the values to the server
+      const numerator = row.querySelector(".num").value;
+      const denominator = row.querySelector(".den").value;
+
+      if (numerator === "" || denominator === "") {
+        alert("Please enter numerator and denominator");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("kpi_id", row.dataset.id);
+      formData.append("month", document.getElementById("monthSelect").value);
+      formData.append("numerator", numerator);
+      formData.append("denominator", denominator);
+
+      const file = row.querySelector(".file").files[0];
+      if (file) formData.append("attachment", file);
+
+      const res = await fetch("/api/entry", { method: "POST", body: formData });
+
+      if (res.ok) {
+        loadEntries();   // reload so the row shows the saved values and score
+      } else {
+        const data = await res.json();
+        alert(data.error);
+      }
+    };
+
+    fillMonths();
+    loadEntries();
+  </script>
+
+</body>
+
+</html>

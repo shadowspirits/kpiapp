@@ -56,11 +56,21 @@ body {
   cursor: pointer;
 }
 
+/* Department icon image */
+.tab img {
+  width: 22px;
+  height: 22px;
+}
+
 .tab:hover {
   background: #eef3fa;
 }
 
 /* Selected tab: dark blue with a light glow */
+.tab.active img {
+  filter: brightness(0) invert(1);   /* black icon becomes white */
+}
+
 .tab.active {
   background: #14264a;
   color: #fff;
@@ -102,6 +112,8 @@ body {
   border-radius: 8px;
   background: #fff;
   color: #334155;
+  font-size: 24px;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -279,7 +291,7 @@ body {
   border-color: #f2c0c0;
 }
 
-/* Small grey card title with an icon */
+/* Small grey card title */
 .infoLabel {
   display: flex;
   align-items: center;
@@ -337,6 +349,10 @@ body {
 
 :fullscreen #exitFsBtn {
   display: flex;
+}
+
+:fullscreen #fsBtn {
+  display: none;
 }
 
 :fullscreen {

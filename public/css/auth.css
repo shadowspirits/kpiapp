@@ -33,8 +33,34 @@
   margin-top: 5px;
 }
 
+/* Text box with an icon on the left (Login page) */
+.inputBox {
+  position: relative;
+  margin-top: 5px;
+}
+
+.inputBox img {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  opacity: 0.5;
+}
+
+/* Leave space on the left of the text for the icon */
+.inputBox input {
+  margin-top: 0;
+  padding-left: 40px;
+}
+
 /* Blue Login / Sign up button */
 .btnMain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   margin-top: 20px;
   padding: 11px;
@@ -57,4 +83,11 @@
 .authBox .link {
   text-align: center;
   font-size: 14px;
+}
+
+/* Icon inside the button (black image made white) */
+.btnMain img {
+  width: 18px;
+  height: 18px;
+  filter: brightness(0) invert(1);
 }

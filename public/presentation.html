@@ -22,12 +22,11 @@
       <span class="brandTag">Enterprise Analytics</span>
     </a>
     <div class="links">
-      <a href="dashboard.html" data-icon="grid">Dashboard</a>
-      <a href="entry.html" data-icon="edit">KPI Data Entry</a>
-      <a href="presentation.html" data-icon="monitor">Presentation</a>
-      <button id="fsBtn" class="navBtn"></button>
+      <a href="dashboard.html"><img src="icons/page-dashboard.png" alt="">Dashboard</a>
+      <a href="entry.html"><img src="icons/page-Data Entry.png" alt="">KPI Data Entry</a>
+      <a href="presentation.html"><img src="icons/page-presentation.png" alt="">Presentation</a>
       <span id="userInfo"></span>
-      <button id="logoutBtn" class="navBtn"></button>
+      <button id="logoutBtn" class="navBtn">Logout</button>
     </div>
   </nav>
 
@@ -39,14 +38,15 @@
     <!-- KPI picker:  <  SAL-01 - Sales Target Achievement  [1 of 2 KPI]  > -->
     <div id="kpiBar">
       <div id="kpiPicker">
-        <button class="arrowBtn" id="prevKpi"></button>
+        <button class="arrowBtn" id="prevKpi">&#8249;</button>
         <span id="kpiName"></span>
         <span id="kpiCount"></span>
-        <button class="arrowBtn" id="nextKpi"></button>
+        <button class="arrowBtn" id="nextKpi">&#8250;</button>
       </div>
 
-      <!-- only visible in full screen -->
-      <button id="exitFsBtn" class="navBtn"></button>
+      <!-- right side: Full Screen (normal) / Exit Full Screen (in full screen) -->
+      <button id="fsBtn" class="navBtn">Full Screen</button>
+      <button id="exitFsBtn" class="navBtn">Exit Full Screen</button>
     </div>
 
     <div id="content">
@@ -96,14 +96,13 @@
           <span class="chip" id="scoreChip"></span>
         </div>
 
-        <div class="hint" id="hint"></div>
+        <div class="hint">Click a column to view that month's detailed metrics.</div>
       </div>
 
     </div>
 
   </div>
 
-  <script src="icons.js"></script>
   <script src="nav.js"></script>
   <script>
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -112,18 +111,18 @@
     // Year shown in the chart
     const YEAR = "2026";
 
-    // Icon for each department tab (see icons.js)
+    // Icon image for each department tab (files are in the icons folder)
     const DEPT_ICONS = {
-      Development: "code",
-      Dispatch: "truck",
-      HR: "users",
-      IT: "monitor",
-      Maintenance: "tool",
-      Production: "chart",
-      Purchase: "cart",
-      QMS: "clipboard",
-      Quality: "check",
-      Sales: "trend"
+      Development: "icons/Devlopment.png",
+      Dispatch: "icons/dispatch.png",
+      HR: "icons/HR.png",
+      IT: "icons/it.png",
+      Maintenance: "icons/maintenence.png",
+      Production: "icons/production.png",
+      Purchase: "icons/purchase.png",
+      QMS: "icons/qms.png",
+      Quality: "icons/quality.png",
+      Sales: "icons/sales.png"
     };
 
     // Column colours (top, bottom) for the gradient
@@ -162,7 +161,12 @@
         const btn = document.createElement("button");
         btn.className = "tab";
         btn.dataset.dept = dept;
-        btn.innerHTML = icon(DEPT_ICONS[dept]);
+
+        // icon image + department name
+        const img = document.createElement("img");
+        img.src = DEPT_ICONS[dept];
+        img.alt = "";
+        btn.appendChild(img);
         btn.appendChild(document.createTextNode(dept));
         btn.onclick = () => selectDepartment(dept);
         box.appendChild(btn);
@@ -194,8 +198,6 @@
       drawChart();
     }
 
-    document.getElementById("prevKpi").innerHTML = icon("left");
-    document.getElementById("nextKpi").innerHTML = icon("right");
     document.getElementById("prevKpi").onclick = () => selectKpi(kpiIndex - 1);
     document.getElementById("nextKpi").onclick = () => selectKpi(kpiIndex + 1);
 
@@ -219,13 +221,6 @@
     // Number with its unit, example 100% or 500 PPM
     function withUnit(value, unit) {
       return unit === "%" ? formatNumber(value) + "%" : formatNumber(value) + " " + unit;
-    }
-
-    // Put an icon and a text in an element
-    function setLabel(id, iconName, text) {
-      const element = document.getElementById(id);
-      element.innerHTML = icon(iconName);
-      element.appendChild(document.createTextNode(text));
     }
 
     // Small line graph of the numerator (months with data)
@@ -269,15 +264,14 @@
       document.getElementById("infoMonth").textContent =
         "Values for " + MONTHS[monthIndex] + " " + YEAR + (row ? "" : " (no data)");
 
-      setLabel("numTitle", "chart", kpi.numerator_title);
+      document.getElementById("numTitle").textContent = kpi.numerator_title;
       document.getElementById("numValue").textContent = row ? formatNumber(row.numerator_value) : "-";
       document.getElementById("spark").innerHTML = sparkline(monthIndex);
 
-      setLabel("denTitle", "target", kpi.denominator_title);
+      document.getElementById("denTitle").textContent = kpi.denominator_title;
       document.getElementById("denValue").textContent = row ? formatNumber(row.denominator_value) : "-";
 
-      setLabel("scoreLabel", "trend", "KPI Score");
-      setLabel("hint", "pointer", "Click a column to view that month's detailed metrics.");
+      document.getElementById("scoreLabel").textContent = "KPI Score";
 
       // KPI score card: green if target is met, red if not
       const card = document.getElementById("scoreCard");
@@ -455,8 +449,6 @@
       }
     }
 
-    fsBtn.innerHTML = icon("expand") + "<span>Full Screen</span>";
-    exitFsBtn.innerHTML = icon("expand") + "<span>Exit Full Screen</span>";
     fsBtn.onclick = toggleFullScreen;
     exitFsBtn.onclick = toggleFullScreen;
 

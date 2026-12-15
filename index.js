@@ -1,5 +1,3 @@
-// index.js - KPI Tracker server (signup, login, department-wise data entry)
-
 const express = require("express");
 const session = require("express-session");
 const mysql = require("mysql2/promise");
@@ -70,14 +68,14 @@ function calcScore(type, n, d) {
   return Math.round(score * 100) / 100;
 }
 
-// Password rule: at least 8 characters with a letter, a digit and a symbol
-function passwordProblem(password) {
-  if (password.length < 8)            return "Password must be at least 8 characters";
-  if (!/[A-Za-z]/.test(password))     return "Password must have a letter";
-  if (!/[0-9]/.test(password))        return "Password must have a digit";
-  if (!/[^A-Za-z0-9]/.test(password)) return "Password must have a symbol like @ # $ %";
-  return "";
-}
+  // Password rule: at least 8 characters with a letter, a digit and a symbol
+  function passwordProblem(password) {
+    if (password.length < 8)            return "Password must be at least 8 characters";
+    if (!/[A-Za-z]/.test(password))     return "Password must have a letter";
+    if (!/[0-9]/.test(password))        return "Password must have a digit";
+    if (!/[^A-Za-z0-9]/.test(password)) return "Password must have a symbol like @ # $ %";
+    return "";
+  }
 
 // ---------------- Pages ----------------
 

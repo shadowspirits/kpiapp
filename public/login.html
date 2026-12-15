@@ -14,19 +14,31 @@
   <div class="authBox">
     <h2>KPI Tracker Portal</h2>
 
+    <!-- Login name: mail icon inside the box -->
     <label>Login Name</label>
-    <input id="loginName">
+    <div class="inputBox">
+      <img src="icons/mail.svg" alt="">
+      <input id="loginName" placeholder="Enter your login name">
+    </div>
 
+    <!-- Password: lock icon inside the box -->
     <label>Password</label>
-    <input id="password" type="password">
+    <div class="inputBox">
+      <img src="icons/password.svg" alt="">
+      <input id="password" type="password" placeholder="Enter your password">
+    </div>
 
-    <button id="loginBtn" class="btnMain">Login</button>
+    <!-- Login button with the login icon -->
+    <button id="loginBtn" class="btnMain">
+      <img src="icons/login.png" alt="">Login
+    </button>
 
     <p class="msg" id="msg"></p>
     <p class="link">New user? <a href="signup.html">Sign up</a></p>
   </div>
 
   <script>
+    // Send login name and password to the server
     document.getElementById("loginBtn").onclick = async () => {
       const res = await fetch("/api/login", {
         method: "POST",
@@ -40,7 +52,8 @@
       const data = await res.json();
 
       if (res.ok) {
-        location.href = "/entry.html";
+        // login done -> open the Dashboard page
+        location.href = "/dashboard.html";
       } else {
         document.getElementById("msg").textContent = data.error;
       }

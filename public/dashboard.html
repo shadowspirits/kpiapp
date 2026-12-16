@@ -2,6 +2,15 @@
 <html lang="en">
 
 <head>
+  <!--
+    dashboard.html - KPI Dashboard page
+    - Shows 5 KPI cards in this order: Development, Production, Quality, Dispatch, Sales
+    - Month strip at the top changes the month for the whole page
+    - One column chart for each KPI (green = target met, red = target missed)
+    Styles : css/common.css (shared), css/dashboard.css
+    Scripts: nav.js (top bar), Chart.js (charts), the script at the bottom of this file
+    Data   : GET /api/data (KPI master + monthly entries)
+  -->
   <meta charset="UTF-8">
   <title>KPI Dashboard</title>
   <!-- Styles: shared file + this page's file -->
@@ -32,16 +41,16 @@
 
   <div class="page">
 
-    <!-- Title, summary line and month -->
-    <div class="card cardTop">
+    <!-- Title, summary line and month strip -->
+    <div class="card dashHead">
       <div>
         <h2>KPI Dashboard</h2>
-        <div class="small" id="summaryText"></div>
+        <div class="summaryRow">
+          <div class="lamps" id="lamps"></div>
+          <div id="summaryText"></div>
+        </div>
       </div>
-      <div>
-        <b>Month</b>
-        <select id="monthSelect"></select>
-      </div>
+      <div class="monthStrip" id="monthStrip" role="tablist" aria-label="Month"></div>
     </div>
 
     <!-- One summary card for each KPI -->
@@ -50,7 +59,7 @@
     <!-- One chart for each KPI -->
     <div id="chartGrid"></div>
 
-    <div class="small">Click a column to change the month.</div>
+    <div class="dashHint">Click a column or a month above to change the month.</div>
 
   </div>
 
@@ -61,16 +70,38 @@
 
     const YEAR = "2026";
 
-    // KPIs shown on the dashboard
-    // SAL-01 Sales target, QA-03 Customer complaints, PROD-01 OEE,
-    // DIS-01 On-time dispatch, DEV-02 First time right development
-    const DASH_KPIS = ["SAL-01", "QA-03", "PROD-01", "DIS-01", "DEV-02"];
+    // KPIs shown on the dashboard, in this order:
+    // Development, Production, Quality, Dispatch, Sales
+    // DEV-02 First time right development, PROD-01 OEE, QA-03 Customer complaints,
+    // DIS-01 On-time dispatch, SAL-01 Sales target
+    const DASH_KPIS = ["DEV-02", "PROD-01", "QA-03", "DIS-01", "SAL-01"];
+
+    // Icon image for each department (files are in the icons folder)
+    const DEPT_ICONS = {
+      Development: "icons/Devlopment.png",
+      Production: "icons/production.png",
+      Quality: "icons/quality.png",
+      Dispatch: "icons/dispatch.png",
+      Sales: "icons/sales.png"
+    };
+
+    // Chart colours: green = target met, red = target missed, grey = no data
+    const GOOD = "#12a150";
+    const BAD = "#e0443e";
+    const NONE = "#cfd7e4";
 
     let kpis = [];            // the 5 KPIs from kpi_master
     let monthly = [];         // rows from kpi_monthly_entries
     let scoresById = {};      // 12 scores (or null) for each KPI
     let charts = {};          // Chart.js object for each KPI
     let selectedMonth = 0;    // 0 = Jan ... 11 = Dec
+
+    // Chart.js default look
+    if (window.Chart) {
+      Chart.defaults.font.family = '"Manrope", "Segoe UI", system-ui, Arial, sans-serif';
+      Chart.defaults.font.weight = 600;
+      Chart.defaults.color = "#5f6f86";
+    }
 
     // Get data from the server
     async function loadDashboard() {
@@ -112,43 +143,60 @@
       });
     }
 
+    // True when the score reaches the KPI target (higher or lower is better)
     function isMet(kpi, score) {
       const target = Number(kpi.target_value);
       return kpi.target_direction === "HIGHER_BETTER" ? score >= target : score <= target;
     }
 
+    // Format a number the Indian way, example 1025000 -> 10,25,000
     function formatNumber(value) {
       return Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
     }
 
-    // Month dropdown
+    // Month strip (a dot shows that at least one KPI has data in that month)
     function fillMonths() {
-      const select = document.getElementById("monthSelect");
+      const strip = document.getElementById("monthStrip");
 
       MONTHS.forEach((name, index) => {
-        const option = document.createElement("option");
-        option.value = index;
-        option.textContent = name + " " + YEAR;
-        select.appendChild(option);
-      });
+        const hasData = kpis.some(k => scoresById[k.kpi_id][index] !== null);
 
-      select.onchange = () => {
-        selectedMonth = Number(select.value);
-        update();
-      };
+        const button = document.createElement("button");
+        button.className = "monthBtn" + (hasData ? " hasData" : "");
+        button.textContent = name;
+        button.title = name + " " + YEAR;
+        button.onclick = () => {
+          selectedMonth = index;
+          update();
+        };
+        strip.appendChild(button);
+      });
     }
 
     // Summary cards and month highlight
     function update() {
-      document.getElementById("monthSelect").value = selectedMonth;
+      document.querySelectorAll(".monthBtn").forEach((button, index) => {
+        button.classList.toggle("active", index === selectedMonth);
+      });
       drawSummary();
       highlightMonth();
+    }
+
+    // Width of the gauge bar and position of the target tick (both in %)
+    function gaugePositions(score, target) {
+      const top = Math.max(score, target) * 1.2 || 1;
+      return {
+        bar: Math.max(2, Math.min(100, (score / top) * 100)),
+        tick: Math.min(100, (target / top) * 100)
+      };
     }
 
     // One summary card for each KPI
     function drawSummary() {
       const box = document.getElementById("summaryCards");
+      const lamps = document.getElementById("lamps");
       box.innerHTML = "";
+      lamps.innerHTML = "";
 
       let met = 0;
       let withData = 0;
@@ -158,19 +206,24 @@
         const score = scores[selectedMonth];
         const previous = selectedMonth > 0 ? scores[selectedMonth - 1] : null;
         const higherIsBetter = kpi.target_direction === "HIGHER_BETTER";
+        const target = Number(kpi.target_value);
 
         let status = "none";
         let statusText = "No data";
-        let scoreText = "-";
+        let scoreHtml = "-";
+        let gaugeHtml = '<div class="gauge"><b style="width:0"></b></div>';
 
         if (score !== null) {
           const ok = isMet(kpi, score);
           withData++;
           if (ok) met++;
 
+          const pos = gaugePositions(score, target);
           status = ok ? "good" : "bad";
           statusText = ok ? "✓ Target met" : "✗ Target missed";
-          scoreText = formatNumber(score) + " " + kpi.unit;
+          scoreHtml = formatNumber(score) + " <small>" + kpi.unit + "</small>";
+          gaugeHtml = '<div class="gauge"><b style="width:' + pos.bar.toFixed(1) + '%"></b>' +
+            '<u style="left:' + pos.tick.toFixed(1) + '%" title="Target"></u></div>';
         }
 
         // change from the previous month
@@ -179,22 +232,38 @@
           const diff = score - previous;
           const better = higherIsBetter ? diff >= 0 : diff <= 0;
 
-          changeText = '<span class="' + (better ? "up" : "down") + '">' +
-            (diff >= 0 ? "▲ " : "▼ ") + formatNumber(Math.abs(diff)) +
-            "</span> vs " + MONTHS[selectedMonth - 1];
+          changeText = diff === 0
+            ? "No change"
+            : '<span class="' + (better ? "up" : "down") + '">' +
+              (diff > 0 ? "▲ " : "▼ ") + formatNumber(Math.abs(diff)) +
+              "</span> vs " + MONTHS[selectedMonth - 1];
         }
+
+        const lamp = document.createElement("i");
+        lamp.className = status;
+        lamp.title = kpi.department + ": " + statusText;
+        lamps.appendChild(lamp);
 
         const card = document.createElement("div");
         card.className = "sumCard " + status;
 
         card.innerHTML =
-          '<div class="sumDept">' + kpi.department + " · " + kpi.kpi_id + "</div>" +
+          '<div class="sumTop">' +
+            '<span class="deptIcon"><img src="' + (DEPT_ICONS[kpi.department] || "") + '" alt=""></span>' +
+            "<div>" +
+              '<div class="sumDept">' + kpi.department + "</div>" +
+              '<div class="sumId">' + kpi.kpi_id + "</div>" +
+            "</div>" +
+          "</div>" +
           '<div class="sumName">' + kpi.kpi_name + "</div>" +
-          '<div class="sumScore">' + scoreText + "</div>" +
-          '<div class="sumLine">' + statusText + "</div>" +
-          '<div class="sumLine">Target: ' + (higherIsBetter ? "≥ " : "≤ ") +
-          formatNumber(kpi.target_value) + " " + kpi.unit + "</div>" +
-          '<div class="sumLine">' + changeText + "</div>";
+          '<div class="sumScore">' + scoreHtml + "</div>" +
+          gaugeHtml +
+          '<div class="sumTarget">Target ' + (higherIsBetter ? "≥ " : "≤ ") +
+            formatNumber(kpi.target_value) + " " + kpi.unit + "</div>" +
+          '<div class="sumFoot">' +
+            '<span class="pill ' + status + '">' + statusText + "</span>" +
+            '<span class="sumChange">' + changeText + "</span>" +
+          "</div>";
 
         box.appendChild(card);
       });
@@ -214,7 +283,8 @@
         card.id = "chart-" + kpi.kpi_id;
 
         card.innerHTML =
-          '<div class="chartHead">' + kpi.kpi_id + " - " + kpi.kpi_name + "</div>" +
+          '<div class="chartHead"><span><span class="id">' + kpi.kpi_id + "</span>" + kpi.kpi_name + "</span>" +
+          '<span class="chartTag"></span></div>' +
           '<div class="chartBody"><canvas></canvas></div>';
 
         grid.appendChild(card);
@@ -229,11 +299,6 @@
       const target = Number(kpi.target_value);
       const higherIsBetter = kpi.target_direction === "HIGHER_BETTER";
 
-      const colors = scores.map(s => {
-        if (s === null) return "#ccc";
-        return isMet(kpi, s) ? "#2e9e5b" : "#d9534f";
-      });
-
       return new Chart(canvas, {
         type: "bar",
         data: {
@@ -242,18 +307,18 @@
             {
               label: "KPI Score",
               data: scores,
-              backgroundColor: colors,
-              borderColor: "transparent",
-              borderWidth: 2,
-              borderRadius: { topLeft: 6, topRight: 6 }
+              backgroundColor: NONE,       // colours are set in highlightMonth()
+              borderWidth: 0,
+              borderRadius: { topLeft: 7, topRight: 7 },
+              maxBarThickness: 40
             },
             {
               type: "line",
               label: "Target (" + (higherIsBetter ? "≥ " : "≤ ") + target + " " + kpi.unit + ")",
               data: MONTHS.map(() => target),
-              borderColor: "#8B4513",
-              borderDash: [6, 4],
-              borderWidth: 2,
+              borderColor: "#0a1630",
+              borderDash: [6, 5],
+              borderWidth: 1.6,
               pointRadius: 0
             }
           ]
@@ -271,9 +336,20 @@
             }
           },
 
+          plugins: {
+            legend: {
+              align: "end",
+              labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8 },
+              onClick: () => {}
+            }
+          },
+
           scales: {
+            x: { grid: { display: false } },
             y: {
               beginAtZero: true,
+              grid: { color: "#e9eef5" },
+              border: { display: false },
               title: { display: true, text: kpi.unit }
             }
           }
@@ -281,13 +357,24 @@
       });
     }
 
-    // Dark border on the selected month in every chart
+    // Selected month is full colour, the other months are lighter.
+    // The chart tag shows the value of the selected month.
     function highlightMonth() {
       kpis.forEach(kpi => {
         const chart = charts[kpi.kpi_id];
-        chart.data.datasets[0].borderColor =
-          MONTHS.map((m, index) => index === selectedMonth ? "#0b1530" : "transparent");
-        chart.update();
+        const scores = scoresById[kpi.kpi_id];
+
+        chart.data.datasets[0].backgroundColor = scores.map((s, index) => {
+          const base = s === null ? NONE : (isMet(kpi, s) ? GOOD : BAD);
+          return index === selectedMonth ? base : base + "88";
+        });
+        chart.update("none");
+
+        const tag = document.querySelector("#chart-" + kpi.kpi_id + " .chartTag");
+        const score = scores[selectedMonth];
+        tag.className = "chartTag" + (score === null ? "" : (isMet(kpi, score) ? " good" : " bad"));
+        tag.textContent = MONTHS[selectedMonth] + ": " +
+          (score === null ? "no data" : formatNumber(score) + " " + kpi.unit);
       });
     }
 

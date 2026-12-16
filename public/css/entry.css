@@ -2,21 +2,26 @@
    entry.css - KPI Data Entry page
    ========================================================== */
 
-/* Blue-left-border bar with the department name */
+/* Bar with the department name */
 .groupHead {
-  margin-bottom: 12px;
-  padding: 12px 16px;
-  background: #eef3fa;
-  border-left: 4px solid #1b8fd6;
-  font-size: 18px;
-  font-weight: bold;
+  margin-bottom: 14px;
+  padding: 13px 18px;
+  background: linear-gradient(90deg, #e3f1fb, #f3f8fd);
+  border: 1px solid #cfe5f6;
+  border-left: 5px solid var(--brand);
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
 }
 
 /* Table can scroll sideways on small screens */
 .tableWrap {
   overflow-x: auto;
   background: #fff;
-  border-radius: 8px;
+  border: 1px solid #e6ebf3;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 /* Table: fixed layout so the column widths below are used */
@@ -32,27 +37,33 @@ table.entry th:nth-child(1) { width: 6%; }    /* KPI ID */
 table.entry th:nth-child(2) { width: 15%; }   /* KPI NAME */
 table.entry th:nth-child(3) { width: 12%; }   /* NUMERATOR */
 table.entry th:nth-child(4) { width: 12%; }   /* DENOMINATOR */
-table.entry th:nth-child(5) { width: 21%; }   /* FORMULA */
+table.entry th:nth-child(5) { width: 20%; }   /* FORMULA */
 table.entry th:nth-child(6) { width: 9%; }    /* SCORE */
 table.entry th:nth-child(7) { width: 8%; }    /* TARGET */
-table.entry th:nth-child(8) { width: 11%; }   /* ATTACHMENT */
+table.entry th:nth-child(8) { width: 12%; }   /* ATTACHMENT */
 table.entry th:nth-child(9) { width: 6%; }    /* ACTION */
 
 /* Dark table heading */
 table.entry th {
-  padding: 14px 12px;
-  background: #0b1530;
-  color: #2bb8f5;
+  padding: 15px 12px;
+  background: var(--ink);
+  color: #7fd3fa;
   text-align: left;
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
 }
 
 /* Table cells */
 table.entry td {
-  padding: 12px;
-  border-bottom: 1px solid #e5e9f0;
+  padding: 14px 12px;
+  border-bottom: 1px solid #e9eef5;
   vertical-align: middle;
-  font-size: 15px;
+  font-size: 14.5px;
+}
+
+table.entry tbody tr:hover {
+  background: #f8fafd;
 }
 
 /* KPI ID stays on one line */
@@ -71,31 +82,54 @@ table.entry input[type=file] {
   font-size: 12px;
 }
 
-/* Score badge: green = target met, red = missed, grey = no data */
-.badge {
-  padding: 5px 10px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: bold;
+/* Saved file name (opens the file) */
+.fileLink {
+  display: block;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1479b4;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.badge.good { background: #d9f5e3; color: #1f8a4c; }
-.badge.bad  { background: #fde0e0; color: #c0392b; }
+/* Score badge: green = target met, red = missed, grey = no data */
+.badge {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.badge.good { background: var(--good-soft); color: #0d7f3e; }
+.badge.bad  { background: var(--bad-soft);  color: #bf2e29; }
 .badge.none { background: #eef0f3; color: #888; }
 
 /* Edit button (grey) and Save button (blue) */
 .editBtn {
   padding: 8px 18px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
   background: #f4f6f9;
-  font-size: 15px;
+  color: #2a3a56;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
 
+.editBtn:hover {
+  background: #eaeff6;
+}
+
 .editBtn.save {
-  border-color: #1b8fd6;
-  background: #1b8fd6;
+  border-color: var(--brand);
+  background: var(--brand);
   color: #fff;
+}
+
+.editBtn.save:hover {
+  background: #168bcf;
 }

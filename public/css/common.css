@@ -1,37 +1,91 @@
 /* ==========================================================
    common.css - styles shared by ALL pages
-   1. Base         (page background)
-   2. Top bar      (logo, links, buttons, user)
-   3. Page area    (cards, small text, form controls)
+   1. Design tokens (colours, fonts)
+   2. Base         (page background)
+   3. Top bar      (logo, links, buttons, user)
+   4. Page area    (cards, small text, form controls)
    ========================================================== */
 
+/* Manrope for the whole portal (falls back to the system font when offline) */
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
 
-/* ---------- 1. Base ---------- */
+
+/* ---------- 1. Design tokens ---------- */
+
+:root {
+  --ink:        #0a1630;   /* darkest navy: top bar, headings */
+  --ink-2:      #13254a;   /* lighter navy */
+  --text:       #0e1b36;
+  --muted:      #5f6f86;
+  --line:       #dce3ee;
+  --page:       #edf1f7;
+  --card:       #ffffff;
+
+  --brand:      #1c9ee6;   /* portal blue */
+  --brand-soft: #e6f3fc;
+  --brand-glow: #36bdf7;
+
+  --good:       #12a150;   /* target met */
+  --good-soft:  #e3f6ec;
+  --good-line:  #b4e4c9;
+  --bad:        #e0443e;   /* target missed */
+  --bad-soft:   #fdeceb;
+  --bad-line:   #f6c4c1;
+
+  --radius:     14px;
+  --shadow:     0 1px 2px rgba(10, 22, 48, 0.05), 0 6px 18px rgba(10, 22, 48, 0.06);
+  --font:       "Manrope", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+
+
+/* ---------- 2. Base ---------- */
 
 /* Padding and border are counted inside the width of every element */
 * {
   box-sizing: border-box;
 }
 
-/* Page background and default font */
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #e8edf3;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Clear keyboard focus on every control */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgba(28, 158, 230, 0.45);
+  outline-offset: 2px;
 }
 
 
-/* ---------- 2. Top bar ---------- */
+/* ---------- 3. Top bar ---------- */
 
-/* Dark bar at the top of the page */
+/* Dark bar at the top of the page, a thin blue light line runs along its bottom edge */
 #topNav {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 76px;
+  height: 72px;
   padding: 0 30px;
-  background: #0f1d3d;            /* dark blue, the logo is made for a dark background */
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, #0d1c3f 0%, var(--ink) 100%);
+  box-shadow: 0 4px 18px rgba(10, 22, 48, 0.28);
+}
+
+#topNav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--brand) 20%, var(--brand-glow) 50%, var(--brand) 80%, transparent 100%);
+  opacity: 0.85;
 }
 
 /* Logo on the left */
@@ -42,24 +96,27 @@ body {
   gap: 14px;
 }
 
-/* Small grey tag beside the logo */
+/* Small tag beside the logo */
 .brandTag {
   padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.07);
   font-size: 12px;
-  color: #c3d0e6;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #b9c9e3;
 }
 
 #topNav .logo {
-  height: 52px;
+  height: 46px;
 }
 
 /* Links and buttons on the right */
 #topNav .links {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 
 /* Page links (Dashboard, KPI Data Entry, Presentation) */
@@ -68,28 +125,36 @@ body {
   align-items: center;
   gap: 8px;
   padding: 9px 16px;
-  border-radius: 8px;
-  color: #e3ebf7;
+  border-radius: 10px;
+  color: #cdd9ee;
   text-decoration: none;
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 /* Icon image in a page link (black image made white) */
 #topNav .links a img {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   filter: brightness(0) invert(1);
+  opacity: 0.8;
 }
 
 #topNav .links a:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
-/* Link of the page that is open now (blue) */
+/* Link of the page that is open now */
 #topNav .links a.active {
-  background: linear-gradient(135deg, #3aa6ee, #1f6fb8);
+  background: linear-gradient(135deg, var(--brand-glow), #1a78c2);
   color: #fff;
-  box-shadow: 0 4px 10px rgba(31, 111, 184, 0.35);
+  box-shadow: 0 6px 16px rgba(28, 158, 230, 0.4);
+}
+
+#topNav .links a.active img {
+  opacity: 1;
 }
 
 /* Buttons (Full Screen, Logout) */
@@ -97,23 +162,27 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  padding: 8px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: #fff;
-  color: #334155;
+  color: #2a3a56;
+  font-family: inherit;
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .navBtn:hover {
-  background: #f4f6f9;
+  background: #f3f6fb;
+  border-color: #c3cfe0;
 }
 
 /* Buttons inside the dark top bar */
 #topNav .navBtn {
   background: transparent;
-  border-color: rgba(255, 255, 255, 0.4);
+  border-color: rgba(255, 255, 255, 0.3);
   color: #fff;
 }
 
@@ -131,17 +200,19 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 10px 4px 4px;
+  padding: 4px 12px 4px 4px;
   border: none;
-  border-radius: 20px;
-  background: transparent;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.06);
   color: #e3ebf7;
+  font-family: inherit;
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .userBtn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .avatar {
@@ -160,13 +231,14 @@ body {
   position: absolute;
   top: 100%;
   right: 0;
-  margin-top: 10px;
+  margin-top: 12px;
   width: 250px;
   background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(10, 22, 48, 0.3);
   color: #334155;
   z-index: 50;
+  overflow: hidden;
 }
 
 .userMenu.open {
@@ -176,7 +248,7 @@ body {
 /* About / Help tabs */
 .menuTabs {
   display: flex;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--line);
 }
 
 .menuTab {
@@ -185,15 +257,16 @@ body {
   border: none;
   border-bottom: 2px solid transparent;
   background: none;
-  color: #64748b;
+  color: var(--muted);
+  font-family: inherit;
   font-size: 14px;
   cursor: pointer;
 }
 
 .menuTab.active {
-  border-bottom-color: #1a8fd6;
-  color: #0b1530;
-  font-weight: bold;
+  border-bottom-color: var(--brand);
+  color: var(--text);
+  font-weight: 700;
 }
 
 .menuBody {
@@ -239,23 +312,28 @@ body.leaving > *:not(#topNav) {
   to   { opacity: 1; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  body > *:not(#topNav) { animation: none; }
+}
 
-/* ---------- 3. Page area ---------- */
+
+/* ---------- 4. Page area ---------- */
 
 /* Centered page content (Data Entry and Dashboard) */
 .page {
-  max-width: 1300px;
-  margin: 25px auto;
-  padding: 0 20px;
+  max-width: 1440px;
+  margin: 26px auto;
+  padding: 0 24px;
 }
 
 /* White card */
 .card {
   margin-bottom: 18px;
-  padding: 22px 24px;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  padding: 22px 26px;
+  background: var(--card);
+  border: 1px solid #e6ebf3;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 /* Card with a title on the left and a control on the right */
@@ -263,25 +341,32 @@ body.leaving > *:not(#topNav) {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
 }
 
 .cardTop h2 {
   margin: 0;
-  color: #0b1530;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
 /* Small grey text */
 .small {
   margin-bottom: 4px;
   font-size: 13px;
-  color: #5b6b80;
+  color: var(--muted);
 }
 
 /* Dropdowns and text boxes */
 select,
 input {
-  padding: 9px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  padding: 9px 11px;
+  border: 1px solid #cbd5e3;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--text);
+  font-family: inherit;
   font-size: 15px;
 }

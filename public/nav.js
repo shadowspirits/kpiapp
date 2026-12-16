@@ -79,6 +79,7 @@ document.addEventListener("keydown", event => {
 // The name is remembered, so it appears at once on every page
 document.getElementById("userName").textContent = sessionStorage.getItem("loginName") || "";
 
+// Ask the server who is logged in (also sends an unknown visitor to the login page)
 async function loadUser() {
   const res = await fetch("/api/me");
 

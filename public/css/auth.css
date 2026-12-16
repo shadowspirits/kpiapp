@@ -1,93 +1,176 @@
 /* ==========================================================
    auth.css - Login page and Signup page
+   Simple look: grey page, title, white card, grey input boxes, black button
    ========================================================== */
 
-/* White box in the middle of the page */
-.authBox {
-  max-width: 380px;
-  margin: 80px auto;
-  padding: 30px;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+body:has(.authWrap) {
+  min-height: 100vh;
+  background: #f3f3f3;
 }
 
-.authBox h2 {
-  margin-top: 0;
+/* Everything is centered in one column */
+.authWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8vh 20px 40px;
+}
+
+/* Title above the card */
+.authTitle {
+  margin: 0 0 22px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #2b2b2b;
   text-align: center;
-  color: #0b1530;
 }
 
-/* Field names */
-.authBox label {
-  display: block;
-  margin-top: 14px;
-  font-size: 14px;
-  color: #5b6b80;
-}
-
-/* Text boxes and department dropdown fill the box */
-.authBox input,
-.authBox select {
+/* White card (same width as before) */
+.authBox {
   width: 100%;
-  margin-top: 5px;
+  max-width: 400px;
+  padding: 36px 28px 30px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 14px;
 }
 
-/* Text box with an icon on the left (Login page) */
+/* Grey input box with an icon on the left */
 .inputBox {
   position: relative;
-  margin-top: 5px;
+  margin-bottom: 14px;
 }
 
-.inputBox img {
+.inputBox > svg {
   position: absolute;
   top: 50%;
   left: 12px;
   width: 18px;
   height: 18px;
   transform: translateY(-50%);
-  opacity: 0.5;
+  fill: none;
+  stroke: #333;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
-/* Leave space on the left of the text for the icon */
-.inputBox input {
-  margin-top: 0;
-  padding-left: 40px;
+.authBox input,
+.authBox select {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 40px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #f3f3f3;
+  color: #222;
+  font-size: 15px;
 }
 
-/* Blue Login / Sign up button */
+.authBox input::placeholder {
+  color: #7a7a7a;
+}
+
+.authBox input:focus,
+.authBox select:focus {
+  border-color: #bdbdbd;
+  background: #efefef;
+  outline: none;
+}
+
+/* Password box: leave room for the Show button on the right */
+.inputBox.hasShow input {
+  padding-right: 62px;
+}
+
+.showBtn {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  padding: 4px;
+  border: none;
+  background: none;
+  color: #6d6d6d;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.showBtn:hover {
+  color: #222;
+}
+
+/* "Forgot Password?" on the right */
+.forgot {
+  display: block;
+  margin: 2px 0 18px;
+  text-align: right;
+  font-size: 14px;
+  color: #6d6d6d;
+  text-decoration: none;
+}
+
+.forgot:hover {
+  color: #222;
+}
+
+/* Small grey help text (password rule on the signup page) */
+.authBox .small {
+  margin: -6px 0 14px;
+  font-size: 12.5px;
+  color: #7a7a7a;
+}
+
+/* Black Login / Sign up button */
 .btnMain {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   width: 100%;
-  margin-top: 20px;
-  padding: 11px;
+  height: 38px;
+  margin-top: 6px;
   border: none;
-  border-radius: 6px;
-  background: #1b8fd6;
+  border-radius: 10px;
+  background: #171717;
   color: #fff;
-  font-size: 16px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
+}
+
+.btnMain:hover {
+  background: #333;
 }
 
 /* Red error message */
 .msg {
+  margin: 14px 0 0;
   min-height: 18px;
   text-align: center;
+  font-size: 14px;
   color: #c0392b;
 }
 
-/* "New user? Sign up" line */
-.authBox .link {
-  text-align: center;
-  font-size: 14px;
+.msg:empty {
+  margin: 0;
+  min-height: 0;
 }
 
-/* Icon inside the button (black image made white) */
-.btnMain img {
-  width: 18px;
-  height: 18px;
-  filter: brightness(0) invert(1);
+/* "Don't have an account? Sign up" under the card */
+.authWrap > .link {
+  margin: 22px 0 0;
+  font-size: 15px;
+  color: #7a7a7a;
+}
+
+.authWrap > .link a {
+  color: #171717;
+  text-decoration: none;
+}
+
+.authWrap > .link a:hover {
+  text-decoration: underline;
 }

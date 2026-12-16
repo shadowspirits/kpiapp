@@ -166,11 +166,61 @@ app.get("/api/data", requireLogin, safe(async (req, res) => {
     "SELECT * FROM kpi_master ORDER BY department, kpi_id"
   );
   const [monthly] = await pool.query(
-    `SELECT kpi_id, period_month, numerator_value,
-            denominator_value, calculated_score
+    `SELECT id, kpi_id, period_month, numerator_value,
+            denominator_value, calculated_score, attachment_name
      FROM kpi_monthly_entries`
   );
   res.json({ kpis, monthly });
+}));
+
+// ---------------- Attachments: open / download the file of one monthly entry ----------------
+
+// Only these file types are shown inside the browser, everything else is downloaded
+// (this stops an uploaded .html file from running inside the portal)
+const VIEW_IN_BROWSER = {
+  ".pdf": "application/pdf",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp"
+};
+
+// /api/attachment/12          -> open in the browser (pdf / image) or download
+// /api/attachment/12?download=1 -> always download
+app.get("/api/attachment/:id", requireLogin, safe(async (req, res) => {
+  const [rows] = await pool.query(
+    "SELECT attachment_name, attachment_path FROM kpi_monthly_entries WHERE id = ?",
+    [req.params.id]
+  );
+  const entry = rows[0];
+
+  if (!entry || !entry.attachment_name || !entry.attachment_path) {
+    return res.status(404).json({ error: "No attachment found" });
+  }
+
+  // the file must really be inside the uploads folder
+  const uploadsDir = path.resolve(__dirname, "uploads");
+  const filePath = path.resolve(__dirname, entry.attachment_path);
+  if (!filePath.startsWith(uploadsDir + path.sep)) {
+    return res.status(404).json({ error: "No attachment found" });
+  }
+
+  const ext = path.extname(entry.attachment_name).toLowerCase();
+  const inlineType = VIEW_IN_BROWSER[ext];
+  const asDownload = req.query.download === "1" || !inlineType;
+
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Type", inlineType || "application/octet-stream");
+  res.setHeader(
+    "Content-Disposition",
+    (asDownload ? "attachment" : "inline") +
+      "; filename*=UTF-8''" + encodeURIComponent(entry.attachment_name)
+  );
+
+  res.sendFile(filePath, err => {
+    if (err && !res.headersSent) res.status(404).json({ error: "File is missing on the server" });
+  });
 }));
 
 // ---------------- Data entry: only the user's own department ----------------

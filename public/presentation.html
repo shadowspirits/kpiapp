@@ -2,6 +2,16 @@
 <html lang="en">
 
 <head>
+  <!--
+    presentation.html - KPI Presentation page (meeting / big screen view)
+    - Department tabs, KPI picker (arrows), column chart and an info panel
+    - Info panel: formula, numerator, denominator, KPI score and the attached file
+    - "Download chart" saves the chart as a PNG image, "Full Screen" hides the top bar
+    Styles : css/common.css (shared), css/presentation.css
+    Scripts: nav.js (top bar), Chart.js (chart), the script at the bottom of this file
+    Data   : GET /api/data (KPI master + monthly entries)
+             GET /api/attachment/:id (open or download the attached file)
+  -->
   <meta charset="UTF-8">
   <title>KPI Presentation</title>
 
@@ -56,8 +66,15 @@
         <div class="titleRow">
           <span id="chartTitle"></span>
           <span class="activeTag">Active KPI</span>
+
+          <!-- Download the chart as an image (PNG) -->
+          <div class="chartActions">
+            <button class="chartBtn" id="dlPng" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+              Download chart
+            </button>
+          </div>
         </div>
-        <div id="chartSub"></div>
 
         <div id="chartBox">
           <canvas id="kpiChart"></canvas>
@@ -96,6 +113,15 @@
           <span class="chip" id="scoreChip"></span>
         </div>
 
+        <!-- Attached file of the selected KPI and month -->
+        <div class="attachCard" id="attachCard">
+          <div class="infoLabel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>
+            Attachment
+          </div>
+          <div id="attachBody"></div>
+        </div>
+
         <div class="hint">Click a column to view that month's detailed metrics.</div>
       </div>
 
@@ -127,10 +153,17 @@
 
     // Column colours (top, bottom) for the gradient
     const COLORS = {
-      good: ["#2e9e5b", "#63bd86"],
-      bad: ["#d9534f", "#ea8a80"],
-      none: ["#dddddd", "#cccccc"]
+      good: ["#12a150", "#5fcb8d"],
+      bad: ["#e0443e", "#f08a85"],
+      none: ["#d6dde9", "#c3ccdb"]
     };
+
+    // Chart.js default look
+    if (window.Chart) {
+      Chart.defaults.font.family = '"Manrope", "Segoe UI", system-ui, Arial, sans-serif';
+      Chart.defaults.font.weight = 600;
+      Chart.defaults.color = "#5f6f86";
+    }
 
     let kpis = [];        // rows from kpi_master
     let monthly = [];     // rows from kpi_monthly_entries
@@ -138,6 +171,7 @@
     let deptKpis = [];    // KPIs of the selected department
     let kpiIndex = 0;     // position of the selected KPI in deptKpis
     let chart = null;     // Chart.js object
+    let selectedIdx = -1; // month shown in the info panel (0 = Jan ... 11 = Dec)
 
     // Get data from the server
     async function loadData() {
@@ -207,6 +241,7 @@
       if (event.key === "ArrowRight") selectKpi(kpiIndex + 1);
     });
 
+    // True when the score reaches the KPI target (higher or lower is better)
     function isMet(kpi, score) {
       const target = Number(kpi.target_value);
       return kpi.target_direction === "HIGHER_BETTER" ? score >= target : score <= target;
@@ -248,10 +283,92 @@
       const dot = points.find(p => p.index === selected) || last;
 
       return '<svg class="spark" viewBox="0 0 110 40">' +
-        '<polygon points="' + area + '" fill="rgba(58,166,238,0.15)"/>' +
-        '<polyline points="' + line + '" fill="none" stroke="#3aa6ee" stroke-width="2" stroke-linejoin="round"/>' +
-        '<circle cx="' + x(dot.index).toFixed(1) + '" cy="' + y(dot.value).toFixed(1) + '" r="3.5" fill="#3aa6ee"/>' +
+        '<polygon points="' + area + '" fill="rgba(28,158,230,0.16)"/>' +
+        '<polyline points="' + line + '" fill="none" stroke="#1c9ee6" stroke-width="2" stroke-linejoin="round"/>' +
+        '<circle cx="' + x(dot.index).toFixed(1) + '" cy="' + y(dot.value).toFixed(1) + '" r="3.5" fill="#1c9ee6"/>' +
         "</svg>";
+    }
+
+    // ---------- Attachment box ----------
+
+    // Small icons used in the attachment box (inline SVG, so no extra files are needed)
+    const ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>';
+    const ICON_EMPTY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
+
+    // File types: badge style, and which ones the browser can show (same list as the server)
+    const FILE_STYLE = {
+      pdf: "pdf",
+      xls: "sheet", xlsx: "sheet", csv: "sheet",
+      doc: "doc", docx: "doc", txt: "doc",
+      ppt: "slide", pptx: "slide",
+      png: "image", jpg: "image", jpeg: "image", gif: "image", webp: "image"
+    };
+    const IMAGE_TYPES = ["png", "jpg", "jpeg", "gif", "webp"];
+    const VIEWABLE = ["pdf"].concat(IMAGE_TYPES);
+
+    // Small helper: create an element with a class and text
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    // Show the file attached to this KPI in the selected month
+    function showAttachment(row, monthIndex) {
+      const body = document.getElementById("attachBody");
+      body.innerHTML = "";
+
+      if (!row || !row.attachment_name) {
+        const empty = el("div", "attachEmpty");
+        empty.innerHTML = ICON_EMPTY;
+        empty.appendChild(el("span", "", "No file attached for " + MONTHS[monthIndex] + " " + YEAR));
+        body.appendChild(empty);
+        return;
+      }
+
+      // the file name is added as text (never as HTML)
+      const name = row.attachment_name;
+      const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
+      const url = "/api/attachment/" + encodeURIComponent(row.id);
+
+      if (IMAGE_TYPES.includes(ext)) {
+        const preview = el("img", "attachPreview");
+        preview.src = url;
+        preview.alt = "Preview of " + name;
+        preview.loading = "lazy";
+        body.appendChild(preview);
+      }
+
+      const file = el("div", "attachFile");
+      file.appendChild(el("div", "fileBadge " + (FILE_STYLE[ext] || ""), (ext || "file").slice(0, 4).toUpperCase()));
+
+      const text = el("div", "attachText");
+      const fileName = el("div", "attachName", name);
+      fileName.title = name;
+      text.appendChild(fileName);
+      text.appendChild(el("div", "attachSub", "Attached for " + MONTHS[monthIndex] + " " + YEAR));
+      file.appendChild(text);
+      body.appendChild(file);
+
+      const actions = el("div", "attachActions");
+
+      if (VIEWABLE.includes(ext)) {
+        const view = el("a", "attachBtn primary");
+        view.href = url;
+        view.target = "_blank";
+        view.rel = "noopener";
+        view.innerHTML = ICON_EYE + "<span>View</span>";
+        actions.appendChild(view);
+      }
+
+      const download = el("a", "attachBtn" + (VIEWABLE.includes(ext) ? "" : " primary"));
+      download.href = url + "?download=1";
+      download.innerHTML = ICON_DOWNLOAD + "<span>Download</span>";
+      actions.appendChild(download);
+
+      body.appendChild(actions);
     }
 
     // Fill the info panel for one month (0 = Jan ... 11 = Dec)
@@ -263,6 +380,7 @@
       document.getElementById("infoFormula").textContent = "Formula: " + kpi.formula_text;
       document.getElementById("infoMonth").textContent =
         "Values for " + MONTHS[monthIndex] + " " + YEAR + (row ? "" : " (no data)");
+      selectedIdx = monthIndex;
 
       document.getElementById("numTitle").textContent = kpi.numerator_title;
       document.getElementById("numValue").textContent = row ? formatNumber(row.numerator_value) : "-";
@@ -285,30 +403,36 @@
         const unitText = kpi.unit === "%" ? "%" : " " + kpi.unit;
 
         scoreBox.textContent = formatNumber(score) + " " + kpi.unit;
-        scoreBox.style.color = met ? "#2e9e5b" : "#d9534f";
+        scoreBox.style.color = met ? "#12a150" : "#e0443e";
         chip.textContent = (difference > 0 ? "+" : "") + formatNumber(difference) + unitText +
           (met ? " Target Met" : " Target Missed");
         chip.className = "chip " + (met ? "good" : "bad");
         card.className = "valueCard scoreCard " + (met ? "good" : "bad");
       } else {
         scoreBox.textContent = "-";
-        scoreBox.style.color = "#0b1530";
+        scoreBox.style.color = "";
         chip.textContent = "";
         chip.className = "chip";
         card.className = "valueCard scoreCard";
       }
+
+      showAttachment(row, monthIndex);
+
+      // the selected month is full colour, the other months are lighter
+      if (chart) chart.update("none");
     }
 
     // Gradient colour of one column
     function barColor(context, status) {
       const area = context.chart.chartArea;
       const colors = COLORS[status[context.dataIndex]] || COLORS.none;
+      const fade = (selectedIdx === -1 || context.dataIndex === selectedIdx) ? "" : "88";
 
-      if (!area) return colors[0];
+      if (!area) return colors[0] + fade;
 
       const gradient = context.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
-      gradient.addColorStop(0, colors[0]);
-      gradient.addColorStop(1, colors[1]);
+      gradient.addColorStop(0, colors[0] + fade);
+      gradient.addColorStop(1, colors[1] + fade);
       return gradient;
     }
 
@@ -316,7 +440,6 @@
     function drawChart() {
       const kpi = deptKpis[kpiIndex];
       const target = Number(kpi.target_value);
-      const higherIsBetter = kpi.target_direction === "HIGHER_BETTER";
 
       // find the saved row for each month (null if no data)
       monthRows = MONTHS.map((m, index) => {
@@ -341,16 +464,8 @@
         return isMet(kpi, s) ? "good" : "bad";
       });
 
-      // title and the line under it
-      const withData = scores.filter(s => s !== null);
-      const average = withData.length > 0
-        ? withData.reduce((sum, s) => sum + s, 0) / withData.length
-        : null;
-
+      // chart title
       document.getElementById("chartTitle").textContent = kpi.kpi_name;
-      document.getElementById("chartSub").textContent =
-        "YTD Target: " + (higherIsBetter ? "≥ " : "≤ ") + withUnit(target, kpi.unit) +
-        "   •   YTD Average: " + (average === null ? "-" : withUnit(average, kpi.unit));
 
       // text above the target line, example "100% Target Limit"
       const targetLabel = {
@@ -362,8 +477,8 @@
 
           const context = chartObject.ctx;
           context.save();
-          context.fillStyle = "#334155";
-          context.font = "12px Arial";
+          context.fillStyle = "#0a1630";
+          context.font = "700 12px Manrope, Arial, sans-serif";
           context.fillText(withUnit(target, kpi.unit) + " Target Limit", area.left + 8, y - 6);
           context.restore();
         }
@@ -371,6 +486,8 @@
 
       // remove the old chart before drawing a new one
       if (chart) chart.destroy();
+      chart = null;
+      selectedIdx = -1;
 
       chart = new Chart(document.getElementById("kpiChart"), {
         type: "bar",
@@ -381,7 +498,7 @@
               label: kpi.kpi_name,
               data: scores,
               backgroundColor: context => barColor(context, status),
-              borderRadius: { topLeft: 6, topRight: 6 },
+              borderRadius: { topLeft: 8, topRight: 8 },
               maxBarThickness: 52
             },
             {
@@ -389,7 +506,7 @@
               type: "line",
               label: "Target",
               data: MONTHS.map(() => target),
-              borderColor: "#5fb3bd",
+              borderColor: "#0a1630",
               borderDash: [6, 5],
               borderWidth: 2,
               pointRadius: 0
@@ -407,23 +524,16 @@
           },
 
           plugins: {
-            legend: {
-              onClick: () => {},
-              labels: {
-                usePointStyle: true,
-                generateLabels: () => [{
-                  text: kpi.kpi_name + " (" + kpi.unit + ")",
-                  fillStyle: "#2e9e5b",
-                  strokeStyle: "#2e9e5b",
-                  pointStyle: "circle"
-                }]
-              }
-            }
+            // no legend above the chart (the KPI name is already in the title)
+            legend: { display: false }
           },
 
           scales: {
+            x: { grid: { display: false } },
             y: {
               beginAtZero: true,
+              grid: { color: "#e9eef5" },
+              border: { display: false },
               title: { display: true, text: "KPI Score (" + kpi.unit + ")" }
             }
           }
@@ -437,10 +547,59 @@
       showInfo(last);
     }
 
+    // ---------- Download the chart ----------
+
+    // Start the download of a file made in the browser
+    function saveFile(blob, fileName) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    // File name like "DEV-02_First-Time-Right-FTR-Development_2026"
+    function exportName(kpi) {
+      return (kpi.kpi_id + "_" + kpi.kpi_name + "_" + YEAR)
+        .replace(/[^A-Za-z0-9_-]+/g, "-").replace(/-+/g, "-").replace(/-_|_-/g, "_");
+    }
+
+    // "Download chart" button.
+    // PNG: white background and the KPI title above the chart
+    document.getElementById("dlPng").onclick = () => {
+      const kpi = deptKpis[kpiIndex];
+      const chartCanvas = document.getElementById("kpiChart");
+
+      // the chart canvas is drawn at screen resolution x pixel ratio
+      const ratio = chartCanvas.width / chartCanvas.clientWidth || 1;
+      const pad = 28 * ratio;
+      const headHeight = 64 * ratio;
+
+      const out = document.createElement("canvas");
+      out.width = chartCanvas.width + pad * 2;
+      out.height = chartCanvas.height + headHeight + pad;
+
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, out.width, out.height);
+
+      ctx.fillStyle = "#0e1b36";
+      ctx.font = "800 " + 22 * ratio + "px Manrope, Arial, sans-serif";
+      ctx.textBaseline = "top";
+      ctx.fillText(kpi.kpi_id + " - " + kpi.kpi_name, pad, pad);
+
+      ctx.drawImage(chartCanvas, pad, headHeight);
+
+      out.toBlob(blob => saveFile(blob, exportName(kpi) + ".png"), "image/png");
+    };
+
     // Full screen on / off (top bar is hidden in full screen)
     const fsBtn = document.getElementById("fsBtn");
     const exitFsBtn = document.getElementById("exitFsBtn");
 
+    // Switch between normal and full screen
     function toggleFullScreen() {
       if (document.fullscreenElement) {
         document.exitFullscreen();

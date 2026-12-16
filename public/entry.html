@@ -2,6 +2,15 @@
 <html lang="en">
 
 <head>
+  <!--
+    entry.html - KPI Data Entry page
+    - Each user sees only the KPIs of his own department
+    - Enter numerator and denominator, optional attachment, then Save (Edit to change later)
+    Styles : css/common.css (shared), css/entry.css
+    Scripts: nav.js (top bar), the script at the bottom of this file
+    Data   : GET /api/entry?month=YYYY-MM, POST /api/entry (save one KPI)
+             GET /api/attachment/:id (saved file name is a link)
+  -->
   <meta charset="UTF-8">
   <title>KPI Data Entry</title>
   <!-- Styles: shared file + this page's file -->
@@ -101,6 +110,12 @@
       showRows();
     }
 
+    // Make a text safe to put inside HTML
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
     // Green badge if target is met, red if not
     function scoreBadge(kpi, entry) {
       if (!entry) return '<span class="badge none">-</span>';
@@ -126,7 +141,11 @@
         const numValue = saved ? Number(entry.numerator_value) : "";
         const denValue = saved ? Number(entry.denominator_value) : "";
         const disabled = saved ? "disabled" : "";
-        const fileName = saved && entry.attachment_name ? entry.attachment_name : "";
+        // saved file name is a link that opens / downloads the file
+        const fileName = saved && entry.attachment_name
+          ? '<a class="fileLink" href="/api/attachment/' + entry.id + '" target="_blank" rel="noopener">' +
+            escapeHtml(entry.attachment_name) + "</a>"
+          : "";
         const arrow = kpi.target_direction === "HIGHER_BETTER" ? "≥ " : "≤ ";
 
         const row = document.createElement("tr");

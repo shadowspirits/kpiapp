@@ -2,8 +2,15 @@
 <html lang="en">
 
 <head>
+  <!--
+    login.html - Login page
+    - Login name + password, Show / Hide button, Enter key logs in
+    - Forgot Password shows a message (passwords are reset by the administrator)
+    Styles : css/common.css (shared), css/auth.css
+    Data   : POST /api/login
+  -->
   <meta charset="UTF-8">
-  <title>Login - KPI Tracker Portal</title>
+  <title>Login</title>
   <!-- Styles: shared file + this page's file -->
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/auth.css">
@@ -11,31 +18,32 @@
 
 <body>
 
-  <div class="authBox">
-    <h2>KPI Tracker Portal</h2>
+  <main class="authWrap">
+    <h1 class="authTitle">Login to</h1>
 
-    <!-- Login name: mail icon inside the box -->
-    <label>Login Name</label>
-    <div class="inputBox">
-      <img src="icons/mail.svg" alt="">
-      <input id="loginName" placeholder="Enter your login name">
+    <div class="authBox">
+      <!-- Login name: mail icon inside the box -->
+      <div class="inputBox">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></svg>
+        <input id="loginName" placeholder="Login name" aria-label="Login name" autocomplete="username">
+      </div>
+
+      <!-- Password: lock icon inside the box, Show / Hide on the right -->
+      <div class="inputBox hasShow">
+        <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+        <input id="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">
+        <button type="button" class="showBtn" id="showBtn">Show</button>
+      </div>
+
+      <a href="#" class="forgot" id="forgot">Forgot Password?</a>
+
+      <button id="loginBtn" class="btnMain">Login</button>
+
+      <p class="msg" id="msg"></p>
     </div>
 
-    <!-- Password: lock icon inside the box -->
-    <label>Password</label>
-    <div class="inputBox">
-      <img src="icons/password.svg" alt="">
-      <input id="password" type="password" placeholder="Enter your password">
-    </div>
-
-    <!-- Login button with the login icon -->
-    <button id="loginBtn" class="btnMain">
-      <img src="icons/login.png" alt="">Login
-    </button>
-
-    <p class="msg" id="msg"></p>
-    <p class="link">New user? <a href="signup.html">Sign up</a></p>
-  </div>
+    <p class="link">Don't have an account? <a href="signup.html">Sign up</a></p>
+  </main>
 
   <script>
     // Send login name and password to the server
@@ -57,6 +65,27 @@
       } else {
         document.getElementById("msg").textContent = data.error;
       }
+    };
+
+    // Enter key also logs in
+    document.querySelectorAll("#loginName, #password").forEach(box => {
+      box.addEventListener("keydown", event => {
+        if (event.key === "Enter") document.getElementById("loginBtn").click();
+      });
+    });
+
+    // Show / Hide the password
+    document.getElementById("showBtn").onclick = () => {
+      const box = document.getElementById("password");
+      const hidden = box.type === "password";
+      box.type = hidden ? "text" : "password";
+      document.getElementById("showBtn").textContent = hidden ? "Hide" : "Show";
+    };
+
+    // Passwords are reset by the administrator
+    document.getElementById("forgot").onclick = event => {
+      event.preventDefault();
+      document.getElementById("msg").textContent = "Please contact your administrator to reset your password.";
     };
   </script>
 

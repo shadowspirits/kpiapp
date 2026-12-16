@@ -2,6 +2,13 @@
 <html lang="en">
 
 <head>
+  <!--
+    signup.html - Sign up page
+    - New user chooses a login name, a password and a department
+    - Password rule: 8+ characters with a letter, a digit and a symbol
+    Styles : css/common.css (shared), css/auth.css
+    Data   : GET /api/departments, POST /api/signup
+  -->
   <meta charset="UTF-8">
   <title>Signup - KPI Tracker Portal</title>
   <!-- Styles: shared file + this page's file -->
@@ -11,24 +18,34 @@
 
 <body>
 
-  <div class="authBox">
-    <h2>Create Account</h2>
+  <main class="authWrap">
+    <h1 class="authTitle">Create Account</h1>
 
-    <label>Login Name</label>
-    <input id="loginName">
+    <div class="authBox">
+      <div class="inputBox">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg>
+        <input id="loginName" placeholder="Login name" aria-label="Login name" autocomplete="username">
+      </div>
 
-    <label>Password</label>
-    <input id="password" type="password">
-    <div class="small">At least 8 characters with letters, digits and a symbol (@ # $ %)</div>
+      <div class="inputBox hasShow">
+        <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+        <input id="password" type="password" placeholder="Password" aria-label="Password" autocomplete="new-password">
+        <button type="button" class="showBtn" id="showBtn">Show</button>
+      </div>
+      <div class="small">At least 8 characters with letters, digits and a symbol (@ # $ %)</div>
 
-    <label>Department</label>
-    <select id="department"></select>
+      <div class="inputBox">
+        <svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 20.5v-4h4v4"/></svg>
+        <select id="department" aria-label="Department"></select>
+      </div>
 
-    <button id="signupBtn" class="btnMain">Sign up</button>
+      <button id="signupBtn" class="btnMain">Sign up</button>
 
-    <p class="msg" id="msg"></p>
+      <p class="msg" id="msg"></p>
+    </div>
+
     <p class="link">Already have an account? <a href="login.html">Login</a></p>
-  </div>
+  </main>
 
   <script>
     // Fill the department dropdown from the KPI master table
@@ -37,6 +54,13 @@
       const depts = await res.json();
 
       const select = document.getElementById("department");
+
+      // first line is only a hint, the user must choose a department
+      const hint = document.createElement("option");
+      hint.value = "";
+      hint.textContent = "Select department";
+      select.appendChild(hint);
+
       depts.forEach(d => {
         const option = document.createElement("option");
         option.textContent = d;
@@ -61,6 +85,11 @@
         return;
       }
 
+      if (!document.getElementById("department").value) {
+        document.getElementById("msg").textContent = "Please select your department";
+        return;
+      }
+
       const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -79,6 +108,14 @@
       } else {
         document.getElementById("msg").textContent = data.error;
       }
+    };
+
+    // Show / Hide the password
+    document.getElementById("showBtn").onclick = () => {
+      const box = document.getElementById("password");
+      const hidden = box.type === "password";
+      box.type = hidden ? "text" : "password";
+      document.getElementById("showBtn").textContent = hidden ? "Hide" : "Show";
     };
 
     loadDepartments();

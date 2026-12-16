@@ -42,7 +42,7 @@ userInfo.innerHTML = `
     </div>
     <div id="aboutBody" class="menuBody">
       <b>KPI Tracker Portal</b><br>
-      Version v1.0.0
+      Version v1.0.3
     </div>
     <div id="helpBody" class="menuBody">
       Contact with your administrator

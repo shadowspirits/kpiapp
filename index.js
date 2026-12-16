@@ -9,10 +9,10 @@ const app = express();
 
 // Database connection pool (change user / password / host as needed)
 const pool = mysql.createPool({
-  host: "localhost",
-  user: "ftgadmin",
-  password: "#Fluoro@1205",
-  database: "kpi_master_db",
+  host: "113.193.119.51",
+  user: "fluorotechs",
+  password: "#Fluoro@0508",
+  database: "kpi_master",
   dateStrings: true   // keeps period_month as plain text
 });
 
